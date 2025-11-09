@@ -1,0 +1,13 @@
+{
+    "compilerOptions": {
+        "sourceMap": true,
+        "outDir": "build",
+        "rootDir": "src/",
+        "allowSyntheticDefaultImports": true,
+        "strict": true,
+        "target": "es6",
+        "lib": ["DOM","ESNext"],
+        "esModuleInterop": true,
+        "module": "commonjs"
+    }
+}
