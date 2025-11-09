@@ -1,6 +1,6 @@
 import express from "express";
 import dotenv from "dotenv";
-import { genSaltSync, hashSync, compareSync } from "bcrypt";
+import { compareSync, genSaltSync, hashSync } from "bcrypt";
 import { StreamChat } from "stream-chat";
 
 dotenv.config();
@@ -10,24 +10,14 @@ const { PORT, STREAM_API_KEY, STREAM_API_SECRET } = process.env;
 // Initialize Stream client
 const client = StreamChat.getInstance(STREAM_API_KEY!, STREAM_API_SECRET);
 
-// Initialize Express app
+// Initialize Express
 const app = express();
 app.use(express.json());
 
-// Bcrypt salt
-const salt = genSaltSync(10);
+// In-memory user store (clears every deployment/session)
+const USERS: { id: string; email: string; hashed_password: string }[] = [];
 
-// User type
-interface User {
-  id: string;
-  email: string;
-  hashed_password: string;
-}
-
-// 🧠 In-memory user storage (resets on restart)
-const USERS: User[] = [];
-
-// 🟢 Register route
+// POST /register
 app.post("/register", async (req, res) => {
   try {
     const { email, password } = req.body;
@@ -41,30 +31,29 @@ app.post("/register", async (req, res) => {
       return res.status(409).json({ message: "User already exists!" });
     }
 
-    const hashed_password = hashSync(password, salt);
+    const salt = genSaltSync(10);
+    const hashedPassword = hashSync(password, salt);
     const id = Math.random().toString(36).slice(2);
-    const newUser: User = { id, email, hashed_password };
 
+    const newUser = { id, email, hashed_password: hashedPassword };
     USERS.push(newUser);
 
-    // Create user in Stream
     await client.upsertUser({ id, name: email });
-
     const token = client.createToken(id);
+
     return res.status(200).json({
+      message: "User registered successfully",
       token,
       user: { id, email },
     });
   } catch (error) {
     console.error(error);
-    return res.status(500).json({
-      message: "Something went wrong during registration",
-    });
+    res.status(500).json({ message: "Something went wrong during registration" });
   }
 });
 
-// 🟣 Login route
-app.post("/login", async (req, res) => {
+// POST /login
+app.post("/login", (req, res) => {
   try {
     const { email, password } = req.body;
 
@@ -74,7 +63,7 @@ app.post("/login", async (req, res) => {
 
     const existingUser = USERS.find((user) => user.email === email);
     if (!existingUser) {
-      return res.status(404).json({ message: "User not found" });
+      return res.status(404).json({ message: "User not found. Please register first." });
     }
 
     const isPasswordValid = compareSync(password, existingUser.hashed_password);
@@ -84,26 +73,20 @@ app.post("/login", async (req, res) => {
 
     const token = client.createToken(existingUser.id);
     return res.status(200).json({
+      message: "Login successful",
       token,
-      user: {
-        id: existingUser.id,
-        email: existingUser.email,
-      },
+      user: { id: existingUser.id, email: existingUser.email },
     });
   } catch (error) {
     console.error(error);
-    return res.status(500).json({
-      message: "Something went wrong during login",
-    });
+    res.status(500).json({ message: "Something went wrong during login" });
   }
 });
 
-// 🧭 Default route
+// Default route
 app.get("/", (req, res) => {
-  res.send("Backend running locally — ready for Stream integration!");
+  res.send("✅ Backend is running successfully on Vercel!");
 });
 
-// Start server
-app.listen(PORT || 8080, () => {
-  console.log(`✅ Server running on http://localhost:${PORT || 8080}`);
-});
+// Export the app for Vercel (important!)
+export default app;
