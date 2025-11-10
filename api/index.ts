@@ -17,7 +17,7 @@ app.use(
   cors({
     origin: [
       "http://localhost:5173", // local dev
-      "https://my-backend-stream-osvlj2osu-nikhils-projects-54f54630.vercel.app", // backend self origin
+      "https://my-backend-stream.vercel.app", // backend self origin
     ],
     methods: ["GET", "POST", "OPTIONS"],
     allowedHeaders: ["Content-Type", "Authorization"],
