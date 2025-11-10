@@ -2,7 +2,7 @@ import express from "express";
 import dotenv from "dotenv";
 import { compareSync, genSaltSync, hashSync } from "bcrypt";
 import { StreamChat } from "stream-chat";
-
+import cors from "cors"; // ✅ import cors
 dotenv.config();
 
 const { PORT, STREAM_API_KEY, STREAM_API_SECRET } = process.env;
@@ -12,6 +12,18 @@ const client = StreamChat.getInstance(STREAM_API_KEY!, STREAM_API_SECRET);
 
 // Initialize Express
 const app = express();
+// ✅ Enable CORS (allow localhost + vercel frontend)
+app.use(
+  cors({
+    origin: [
+      "http://localhost:5173", // local dev
+      "https://my-backend-stream-osvlj2osu-nikhils-projects-54f54630.vercel.app", // backend self origin
+    ],
+    methods: ["GET", "POST", "OPTIONS"],
+    allowedHeaders: ["Content-Type", "Authorization"],
+    credentials: true,
+  })
+);
 app.use(express.json());
 
 // In-memory user store (clears every deployment/session)
@@ -90,3 +102,4 @@ app.get("/", (req, res) => {
 
 // Export the app for Vercel (important!)
 export default app;
+ 
